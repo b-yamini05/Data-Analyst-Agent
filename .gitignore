@@ -1,0 +1,17 @@
+.env
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.db
+*.sqlite
+*.sqlite3
+generated/charts/*
+generated/reports/*
+generated/runs/*
+!generated/charts/.gitkeep
+!generated/reports/.gitkeep
+!generated/runs/.gitkeep
+.idea/
+.vscode/

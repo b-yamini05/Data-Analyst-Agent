@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Reports · AI Data Analyst{% endblock %}
+{% block content %}
+<main class="page">
+    <header class="page-head">
+        <div>
+            <p class="eyebrow">Report agent</p>
+            <h1>Briefings</h1>
+        </div>
+        <p class="hint">Generate a briefing from any answer in the chat. HTML files include the chart. Markdown files
+            sit next to a PNG of the same chart.</p>
+    </header>
+    <section id="report-list" class="report-list">
+        <p class="hint">Loading…</p>
+    </section>
+</main>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/reports.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}AI Data Analyst{% endblock %}
+{% block content %}
+<main class="page home">
+    <section class="hero">
+        <p class="eyebrow">SQLite or MySQL · Gemini · Pandas</p>
+        <h1>Ask a business question. Get the query, the chart, and the briefing.</h1>
+        <p class="lede">The manager agent inspects your schema, the SQL agent writes a read-only query, the analysis
+            agent measures the result, and the report agent files a briefing you can download.</p>
+        <div class="hero-actions">
+            <a class="button" href="{{ url_for('chat.chat_page') }}">Open the chat</a>
+            <a class="button button-quiet" href="{{ url_for('dashboard.dashboard_page') }}">View the sample business</a>
+        </div>
+    </section>
+    <section class="steps">
+        <article>
+            <p class="step">01</p>
+            <h2>SQL agent</h2>
+            <p>Reads table names, types, and sample rows, then writes one SELECT. Writes, drops, and stacked statements
+                are rejected before they reach the database. Syntax errors are sent back for up to two repairs.</p>
+        </article>
+        <article>
+            <p class="step">02</p>
+            <h2>Analysis agent</h2>
+            <p>Parses dates and numbers, leaves genuine gaps empty, and computes totals, distributions, leaders, and
+                period-over-period change with Pandas and NumPy.</p>
+        </article>
+        <article>
+            <p class="step">03</p>
+            <h2>Chart</h2>
+            <p>Chooses a line, bar, horizontal bar, donut, or scatter from the question and the shape of the result.
+                Plotly draws it in the thread. Matplotlib draws the PNG for the report.</p>
+        </article>
+        <article>
+            <p class="step">04</p>
+            <h2>Report agent</h2>
+            <p>Turns the answer, insights, recommendations, SQL, summary, and chart into a Markdown file and a
+                self-contained HTML briefing.</p>
+        </article>
+    </section>
+</main>
+{% endblock %}

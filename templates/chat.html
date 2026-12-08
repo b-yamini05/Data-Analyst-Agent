@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Chat · AI Data Analyst{% endblock %}
+{% block head %}
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+{% endblock %}
+{% block content %}
+<div class="workspace">
+    <aside class="rail">
+        <section>
+            <div class="rail-head">
+                <h2>Database</h2>
+                <span class="pill" data-db-pill>…</span>
+            </div>
+            <form id="db-form" class="stack">
+                <label class="choice"><input type="radio" name="db_type" value="sqlite" checked> SQLite</label>
+                <label class="choice"><input type="radio" name="db_type" value="mysql"> MySQL</label>
+                <label class="sqlite-only">SQLite file
+                    <input name="sqlite_path" value="database/analyst.db" autocomplete="off">
+                </label>
+                <div class="mysql-only stack">
+                    <label>Host <input name="host" value="localhost" autocomplete="off"></label>
+                    <label>Port <input name="port" value="3306" inputmode="numeric"></label>
+                    <label>User <input name="user" autocomplete="off"></label>
+                    <label>Password <input name="password" type="password" autocomplete="off"></label>
+                    <label>Database <input name="database" autocomplete="off"></label>
+                </div>
+                <button class="button" type="submit">Connect</button>
+                <button class="button button-quiet" type="button" id="reset-sample">Reload sample sales data</button>
+                <p class="hint" id="db-message"></p>
+            </form>
+        </section>
+        <section>
+            <h2>Schema</h2>
+            <div id="schema-list" class="schema-list">Loading schema…</div>
+        </section>
+        <section>
+            <h2>Try a question</h2>
+            <div class="samples">
+                {% for question in sample_questions %}
+                <button type="button" class="sample" data-sample>{{ question }}</button>
+                {% endfor %}
+            </div>
+        </section>
+    </aside>
+    <section class="thread">
+        <div id="transcript" class="transcript" aria-live="polite">
+            <article class="message assistant">
+                <p class="who">Analyst</p>
+                <p>Ask about revenue, profit, regions, products, or how this year compares with last year. The sample
+                    business runs from January 2025 through November 2026. A Gemini API key in <code>.env</code> is
+                    required before a question can be turned into SQL.</p>
+            </article>
+        </div>
+        <form id="composer" class="composer">
+            <label class="sr-only" for="question">Business question</label>
+            <textarea id="question" name="question" rows="2" placeholder="Which region grew fastest from 2025 to 2026?"
+                required></textarea>
+            <button class="button" type="submit">Ask</button>
+        </form>
+    </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/chat.js') }}"></script>
+{% endblock %}

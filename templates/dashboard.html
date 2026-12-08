@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · AI Data Analyst{% endblock %}
+{% block head %}
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+{% endblock %}
+{% block content %}
+<main class="page">
+    <header class="page-head">
+        <div>
+            <p class="eyebrow">Connected database</p>
+            <h1>Operating picture</h1>
+        </div>
+        <p class="hint" id="dashboard-note"></p>
+    </header>
+    <section id="kpi-grid" class="kpi-grid"></section>
+    <section class="chart-grid">
+        <article class="panel">
+            <h2>Monthly revenue</h2>
+            <div id="monthly-chart" class="chart-slot"></div>
+        </article>
+        <article class="panel">
+            <h2>Revenue by category</h2>
+            <div id="category-chart" class="chart-slot"></div>
+        </article>
+    </section>
+    <section class="panel" id="segment-panel">
+        <h2>Customer segments</h2>
+        <div id="segment-list"></div>
+    </section>
+    <section class="panel" id="relation-panel" hidden>
+        <h2>Tables and views</h2>
+        <div id="relation-list"></div>
+    </section>
+</main>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

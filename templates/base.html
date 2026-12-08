@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}AI Data Analyst{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@380;520;640&family=Source+Serif+4:opsz,wght@8..60,480;8..60,620&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="icon" href="{{ url_for('static', filename='images/mark.svg') }}" type="image/svg+xml">
+    {% block head %}{% endblock %}
+</head>
+
+<body>
+    <header class="topbar">
+        <a class="brand" href="{{ url_for('chat.index') }}">
+            <img src="{{ url_for('static', filename='images/mark.svg') }}" alt="" width="28" height="28">
+            <span>Analyst</span>
+        </a>
+        <button class="nav-toggle" type="button" data-nav-toggle aria-label="Open menu">Menu</button>
+        <nav class="nav">
+            <a href="{{ url_for('chat.chat_page') }}" {% if request.endpoint=='chat.chat_page' %}aria-current="page" {%
+                endif %}>Chat</a>
+            <a href="{{ url_for('dashboard.dashboard_page') }}" {% if request.endpoint=='dashboard.dashboard_page'
+                %}aria-current="page" {% endif %}>Dashboard</a>
+            <a href="{{ url_for('reports.reports_page') }}" {% if request.endpoint=='reports.reports_page'
+                %}aria-current="page" {% endif %}>Reports</a>
+        </nav>
+        <p class="health" data-health>checking</p>
+    </header>
+    {% block content %}{% endblock %}
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+
+</html>
