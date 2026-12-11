@@ -10,7 +10,7 @@ from agents.analysis_agent import AnalysisAgent
 from agents.report_agent import ReportAgent
 from agents.sql_agent import SQLAgent, SQLAgentError
 from config import Config
-from database.db_connection import DatabaseError, inspect_schema
+from database.db_connector import DatabaseError, inspect_schema
 from modules.chart_generator import build_chart_spec, plotly_figure
 from modules.query_executor import QueryExecutor
 from utils.helpers import frame_records, to_jsonable

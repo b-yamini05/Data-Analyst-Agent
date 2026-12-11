@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import pandas as pd
 from config import Config
-from database.db_connection import connect, get_connection_config
+from database.db_connector import connect, get_connection_config
 from utils.sql_validator import validate_select_sql
 class QueryExecutionError(RuntimeError):
     """The database rejected the statement or the connection failed."""

@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 import pandas as pd
 from flask import Blueprint, jsonify, render_template
-from database.db_connection import DatabaseError, connect, inspect_schema
+from database.db_connector import DatabaseError, connect, inspect_schema
 from utils.helpers import frame_records, num
 logger = logging.getLogger(__name__)
 dashboard_bp = Blueprint("dashboard", __name__)

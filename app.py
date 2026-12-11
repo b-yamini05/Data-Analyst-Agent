@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from flask import Flask, jsonify
 from config import Config
-from database.db_connection import database_status, ensure_default_database
+from database.db_connector import database_status, ensure_default_database
 from routes import register_blueprints
 logging.basicConfig(
     level=logging.INFO,

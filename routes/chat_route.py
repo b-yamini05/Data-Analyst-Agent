@@ -4,7 +4,7 @@ import logging
 from flask import Blueprint, jsonify, render_template, request
 from agents.main_agent import MainAgent
 from agents.sql_agent import SQLAgentError
-from database.db_connection import (
+from database.db_connector import (
     ConnectionConfig,
     DatabaseError,
     database_status,
