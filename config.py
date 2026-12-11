@@ -20,7 +20,7 @@ class Config:
     """Runtime settings. Database credentials can be overridden from the UI."""
     SECRET_KEY = _env("FLASK_SECRET_KEY", "dev-only-change-me")
     GEMINI_API_KEY = _env("GEMINI_API_KEY")
-    GEMINI_MODEL = _env("GEMINI_MODEL", "gemini-2.5-flash") or "gemini-2.5-flash"
+    GEMINI_MODEL = _env("GEMINI_MODEL", "gemini-3.5-flash-lite") or "gemini-3.5-flash-lite"
     DB_TYPE = _env("DB_TYPE", "sqlite").lower() or "sqlite"
     SQLITE_PATH = _env("SQLITE_PATH", "database/analyst.db")
     MYSQL_HOST = _env("MYSQL_HOST", "localhost") or "localhost"
@@ -29,7 +29,7 @@ class Config:
     MYSQL_PASSWORD = _env("MYSQL_PASSWORD")
     MYSQL_DATABASE = _env("MYSQL_DATABASE")
     MAX_QUERY_ROWS = max(1, _env_int("MAX_QUERY_ROWS", 5000))
-    FLASK_DEBUG = _env("FLASK_DEBUG", "1") == "1"
+    FLASK_DEBUG = _env("FLASK_DEBUG", "0") == "1"
     FLASK_PORT = _env_int("FLASK_PORT", 5000)
     GENERATED_DIR = BASE_DIR / "generated"
     CHART_DIR = GENERATED_DIR / "charts"

@@ -1,6 +1,7 @@
 """Chat, schema, and database-connection endpoints."""
 from __future__ import annotations
 import logging
+import ipaddress
 from flask import Blueprint, jsonify, render_template, request
 from agents.main_agent import MainAgent
 from agents.sql_agent import SQLAgentError
@@ -42,7 +43,9 @@ def schema():
     )
 @chat_bp.post("/api/database")
 def switch_database():
-    body = request.get_json(silent=True) or {}
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return jsonify({"error": "Expected a JSON object."}), 400
     db_type = str(body.get("db_type") or "").lower()
     current = get_connection_config()
     if db_type == "sqlite":
@@ -77,8 +80,8 @@ def switch_database():
     else:
         return jsonify({"error": "Choose sqlite or mysql."}), 400
     try:
+        described = inspect_schema(config)
         set_connection_config(config)
-        described = inspect_schema()
     except DatabaseError as exc:
         return jsonify({"error": str(exc)}), 400
     return jsonify(
@@ -92,6 +95,15 @@ def switch_database():
 @chat_bp.post("/api/database/reset")
 def reset_database():
     try:
+        local_request = ipaddress.ip_address(request.remote_addr or "").is_loopback
+    except ValueError:
+        local_request = False
+    if not local_request:
+        return jsonify({"error": "Demo reset is restricted to local requests."}), 403
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict) or body.get("confirm") is not True:
+        return jsonify({"error": "Explicit confirmation is required to reset the demo."}), 400
+    try:
         reset_sample_database()
         described = inspect_schema()
     except DatabaseError as exc:
@@ -99,8 +111,10 @@ def reset_database():
     return jsonify({"status": database_status(), "relations": described["relations"], "is_demo": True})
 @chat_bp.post("/api/chat")
 def ask():
-    body = request.get_json(silent=True) or {}
-    question = body.get("question", "")
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict) or not isinstance(body.get("question"), str):
+        return jsonify({"error": "Expected a JSON object with a string question."}), 400
+    question = body["question"]
     history = _clean_history(body.get("history"))
     try:
         payload = MainAgent().answer(question, history)

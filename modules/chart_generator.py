@@ -21,7 +21,7 @@ def _reduce_categories(frame: pd.DataFrame, category: Any, metrics: list[Any], l
     grouped = grouped.sort_values(lead, ascending=False)
     if len(grouped) <= limit:
         return grouped
-        head = grouped.head(limit).copy()
+    head = grouped.head(limit).copy()
     rest = grouped.iloc[limit:]
     other: dict[str, Any] = {category: "Other"}
     for column in metrics:
@@ -75,8 +75,7 @@ def build_chart_spec(frame: pd.DataFrame, question: str) -> dict[str, Any] | Non
             working["_x"] = working[date_column].dt.strftime("%Y-%m")
             metric = metrics[0]
             pivot = (
-                working.pivot_table(index="_x", columns=category, values=metric, aggfunc="sum")
-                .fillna(0)
+                working.pivot_table(index="_x", columns=category, values=metric, aggfunc=_agg_method(metric))
                 .reset_index()
             )
             pivot.columns = [str(column) for column in pivot.columns]
@@ -84,7 +83,9 @@ def build_chart_spec(frame: pd.DataFrame, question: str) -> dict[str, Any] | Non
             return _spec("line", title, "_x", y_names, pivot)
     if share and category is not None and unique_categories <= 8:
         reduced = _reduce_categories(frame, category, [metrics[0]], limit=8)
-        return _spec("donut", title, str(category), [str(metrics[0])], reduced)
+        values = reduced[metrics[0]].dropna()
+        if _agg_method(metrics[0]) == "sum" and not values.empty and (values >= 0).all() and values.sum() > 0:
+            return _spec("donut", title, str(category), [str(metrics[0])], reduced)
     if date_column is not None and (trend or category is None):
         working = frame.dropna(subset=[date_column]).copy()
         if working.empty:
@@ -98,8 +99,6 @@ def build_chart_spec(frame: pd.DataFrame, question: str) -> dict[str, Any] | Non
         labels = frame[category].dropna().astype(str)
         long_labels = bool(len(labels) and labels.str.len().mean() > 14)
         chart_type = "hbar" if unique > 8 or long_labels else "bar"
-        if share and unique <= 8:
-            chart_type = "donut"
         reduced = _reduce_categories(frame, category, metrics, limit=12)
         return _spec(chart_type, title, str(category), [str(column) for column in metrics], reduced)
     if len(metrics) >= 2:
