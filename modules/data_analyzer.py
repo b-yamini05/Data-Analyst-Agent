@@ -58,16 +58,14 @@ def _looks_numeric_text(series: pd.Series) -> bool:
     matches = non_null.astype(str).str.strip().map(lambda text: bool(_NUMBER_TEXT.match(text)))
     return float(matches.mean()) >= 0.85
 def clean_frame(frame: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
-    """Parse dates and numbers, drop duplicate rows, and report missing values.
+    """Parse dates and numbers and report missing values without dropping valid rows.
     Numeric gaps stay missing. Filling them with zero would change totals.
     """
     notes: list[str] = []
     cleaned = frame.copy()
     cleaned.columns = [str(column).strip() for column in cleaned.columns]
-    before = len(cleaned)
-    cleaned = cleaned.drop_duplicates().reset_index(drop=True)
-    if len(cleaned) != before:
-        notes.append(f"Removed {before - len(cleaned)} duplicate rows.")
+    # SQL results preserve multiplicity: equal rows can be distinct transactions.
+    cleaned = cleaned.reset_index(drop=True)
     cleaned = cleaned.replace([np.inf, -np.inf], np.nan)
     for column in list(cleaned.columns):
         series = cleaned[column]

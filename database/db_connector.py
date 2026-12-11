@@ -3,14 +3,18 @@ from __future__ import annotations
 import logging
 import sqlite3
 import threading
+import tempfile
+import uuid
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 import pandas as pd
-from config import Config, resolve_sqlite_path
+from config import BASE_DIR, Config, resolve_sqlite_path
 logger = logging.getLogger(__name__)
 _PACKAGE_DIR = Path(__file__).resolve().parent
 _lock = threading.Lock()
+_demo_lock = threading.Lock()
+DEMO_SQLITE_PATH = "database/analyst.db"
 _MAX_TABLES = 40
 _MAX_COLUMNS = 30
 _COUNT_CAP = 10001
@@ -59,10 +63,12 @@ def connect(config: ConnectionConfig | None = None):
 def _connect(config: ConnectionConfig):
     if config.db_type == "sqlite":
         path = resolve_sqlite_path(config.sqlite_path)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        connection = sqlite3.connect(path, check_same_thread=False)
+        try:
+            connection = sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)
+        except sqlite3.Error as exc:
+            raise DatabaseError(f"Could not open SQLite database: {exc}") from exc
         connection.row_factory = sqlite3.Row
-        connection.execute("PRAGMA foreign_keys = ON")
+        connection.execute("PRAGMA query_only = ON")
         return connection
     if config.db_type == "mysql":
         if not config.mysql_database or not config.mysql_user:
@@ -99,40 +105,66 @@ def _quote(name: str, db_type: str) -> str:
     return '"' + name.replace('"', '""') + '"'
 def initialize_sqlite(path: str | None = None, force: bool = False) -> None:
     """Create the sample SQLite database when it is missing or empty."""
-    target = resolve_sqlite_path(path or Config.SQLITE_PATH)
+    target = resolve_sqlite_path(path or DEMO_SQLITE_PATH)
+    demo_path = Path(DEMO_SQLITE_PATH).expanduser()
+    if not demo_path.is_absolute():
+        demo_path = BASE_DIR / demo_path
+    if demo_path.is_symlink():
+        raise DatabaseError("A symlink cannot be used as the demo database.")
+    demo = resolve_sqlite_path(DEMO_SQLITE_PATH)
+    if target != demo:
+        raise DatabaseError("Only the designated demo database may be initialized or reset.")
     target.parent.mkdir(parents=True, exist_ok=True)
-    schema = (_PACKAGE_DIR / "schema.sql").read_text(encoding="utf-8")
-    sample = (_PACKAGE_DIR / "sample_data.sql").read_text(encoding="utf-8")
-    if force and target.exists():
-        # Windows cannot replace a file that still has a handle. Callers must
-        # have closed their connections; we then delete and recreate.
-        target.unlink()
-    connection = sqlite3.connect(target)
-    try:
-        connection.executescript(schema)
-        count = connection.execute(
-            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'orders'"
-        ).fetchone()[0]
-        if not count:
-            raise DatabaseError("Schema script did not create the orders table.")
-        existing = connection.execute("SELECT COUNT(*) FROM orders").fetchone()[0]
-        if existing == 0:
-            connection.executescript(sample)
-            connection.commit()
-            logger.info("Loaded sample sales data into %s", target)
-    finally:
-        connection.close()
+    with _demo_lock:
+        if target.exists() and not force:
+            # Existing files are never implicitly seeded or modified.
+            return
+        if target.exists():
+            if any(Path(str(target) + suffix).exists() for suffix in ("-wal", "-shm", "-journal")):
+                raise DatabaseError("Close other database connections before resetting the demo.")
+            # A legacy demo has exactly the demo tables and completed_sales view.
+            # Back up before replacing it, even when its shape matches the demo.
+            backup = target.with_name(f"{target.name}.{uuid.uuid4().hex}.backup.sqlite3")
+            source = sqlite3.connect(target.as_uri() + "?mode=ro", uri=True)
+            try:
+                relations = source.execute("SELECT name, type FROM sqlite_master WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%'").fetchall()
+                expected = {(name, "table") for name in DEMO_TABLES} | {("completed_sales", "view")}
+                if set(relations) != expected:
+                    raise DatabaseError("Existing database does not match the demo schema; reset refused.")
+                destination = sqlite3.connect(backup)
+                try:
+                    source.backup(destination)
+                finally:
+                    destination.close()
+                logger.info("Backed up demo database to %s", backup)
+            finally:
+                source.close()
+        # Build a complete replacement before touching the existing file.
+        with tempfile.TemporaryDirectory(dir=target.parent) as directory:
+            temporary = Path(directory) / "demo.sqlite3"
+            connection = sqlite3.connect(temporary)
+            try:
+                connection.executescript((_PACKAGE_DIR / "schema.sql").read_text(encoding="utf-8"))
+                connection.executescript((_PACKAGE_DIR / "sample_data.sql").read_text(encoding="utf-8"))
+                connection.commit()
+            finally:
+                connection.close()
+            temporary.replace(target)
+        logger.info("Loaded sample sales data into %s", target)
 def ensure_default_database() -> None:
     """Seed the configured SQLite file. MySQL is never auto-seeded."""
     config = get_connection_config()
-    if config.db_type != "sqlite":
+    if config.db_type != "sqlite" or resolve_sqlite_path(config.sqlite_path) != resolve_sqlite_path(DEMO_SQLITE_PATH):
         return
-    initialize_sqlite(config.sqlite_path)
+    initialize_sqlite(DEMO_SQLITE_PATH)
 def reset_sample_database() -> None:
     config = get_connection_config()
-    if config.db_type != "sqlite":
-        raise DatabaseError("Reset is only available for the local SQLite database.")
-    initialize_sqlite(config.sqlite_path, force=True)
+    if config.db_type != "sqlite" or resolve_sqlite_path(config.sqlite_path) != resolve_sqlite_path(DEMO_SQLITE_PATH):
+        raise DatabaseError("Reset is only available for the designated demo database.")
+    try:
+        initialize_sqlite(DEMO_SQLITE_PATH, force=True)
+    except (OSError, sqlite3.Error) as exc:
+        raise DatabaseError(f"Could not reset demo database: {exc}") from exc
 def database_status() -> dict[str, Any]:
     config = get_connection_config()
     label = config.mysql_database if config.db_type == "mysql" else config.sqlite_path
@@ -150,6 +182,7 @@ def database_status() -> dict[str, Any]:
     return {
         "db_type": config.db_type,
         "label": label,
+        "can_reset_demo": config.db_type == "sqlite" and resolve_sqlite_path(config.sqlite_path) == resolve_sqlite_path(DEMO_SQLITE_PATH),
         "online": online,
         "error": error,
         "mysql": {
@@ -171,6 +204,29 @@ def _list_relations(connection, db_type: str) -> list[dict[str, str]]:
             """
         )
         return [{"name": row[0], "type": row[1]} for row in cursor.fetchall()]
+    cursor = connection.cursor()
+    try:
+        cursor.execute(
+            """
+            SELECT TABLE_NAME, TABLE_TYPE
+            FROM information_schema.TABLES
+            WHERE TABLE_SCHEMA = DATABASE()
+            ORDER BY TABLE_NAME
+            """
+        )
+        return [{"name": name, "type": "view" if kind == "VIEW" else "table"}
+                for name, kind in cursor.fetchall()]
+    finally:
+        cursor.close()
+
+
+def _columns(connection, db_type: str, relation: str) -> list[dict[str, str]]:
+    if db_type == "sqlite":
+        cursor = connection.execute(f"PRAGMA table_info({_quote(relation, db_type)})")
+        try:
+            return [{"name": row[1], "type": row[2] or "UNKNOWN"} for row in cursor.fetchall()]
+        finally:
+            cursor.close()
     cursor = connection.cursor()
     try:
         cursor.execute(

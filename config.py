@@ -29,7 +29,7 @@ class Config:
     MYSQL_PASSWORD = _env("MYSQL_PASSWORD")
     MYSQL_DATABASE = _env("MYSQL_DATABASE")
     MAX_QUERY_ROWS = max(1, _env_int("MAX_QUERY_ROWS", 5000))
-    FLASK_DEBUG = _env("FLASK_DEBUG", "1") == "1"
+    FLASK_DEBUG = _env("FLASK_DEBUG", "0") == "1"
     FLASK_PORT = _env_int("FLASK_PORT", 5000)
     GENERATED_DIR = BASE_DIR / "generated"
     CHART_DIR = GENERATED_DIR / "charts"
